@@ -2,6 +2,24 @@
 
 Weekly review of ahXN00/OwnTV changes. Only improvements that do not conflict with Aura TV's own changes are taken.
 
+## 2026-11-15
+
+Range: cce761ff..42057337 (5 commits, 14 files, v5.2.2). Core pin upstream moved 1.0.70 -> 1.0.71.
+
+Taken: nothing.
+
+Skipped (all depend on core APIs that AuraTV_Core `aura` does not have, same blocker as 2026-11-08):
+- Player title art and 4K badge (PlayerHudChrome, MovieViewModel, SeriesViewModel/SeriesScreen): needs `player.setTitleLogo`,
+  `MetadataImages.logo`, `StageTitleArt` and the details' `logoPath` from newer core. Also changes the player bar layout.
+- "Every showing" rules listed in Recordings (RecordingsScreen/ViewModel, DownloadsScreen): needs `SeriesRecording`,
+  `observeSeriesRecordings`, `removeSeriesRule` and new strings from core 1.0.70+.
+- Sports "Show likely channels" filter: needs `showLikely` in the core filter model and new strings.
+- Core pin bump 1.0.71, changelog/docs and safe_literals entries: only meaningful together with the code above.
+
+Candidates for later once upstream core is merged into `aura`.
+
+Last upstream commit: 42057337
+
 ## 2026-11-08
 
 Range: bc4cab5d..cce761ff (126 commits, 117 files, v5.2.1-213). Core pin upstream moved 1.0.69 -> 1.0.70.
