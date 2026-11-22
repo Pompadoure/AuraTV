@@ -2,6 +2,23 @@
 
 Weekly review of ahXN00/OwnTV changes. Only improvements that do not conflict with Aura TV's own changes are taken.
 
+## 2026-11-22
+
+Range: 42057337..25698fc6 (30 commits, 50 files, v5.2.2+). Core pin upstream still 1.0.71.
+
+Taken: nothing.
+
+Skipped (same blocker as 2026-11-08/15: the app code is written against OwnTV_Core 1.0.70+, AuraTV_Core `aura` is still based on 38f30e6):
+- Catch-up Archive page, "Prefer HLS for catch-up", guide/Live TV matches via core's `GuideMatches` (RISKY): needs new core APIs and strings.
+- D-pad Up/Down player setting, folder subtitles, voice search / search in every alphabet, per-profile sizes, sports standings (new features): need core settings/models; touch PlayerHud, shell and Settings code.
+- Downloads opens on Recordings, Home trending menu, Keep watching focus, rail Search focus (RISKY): change existing default behaviour and touch StageRail/HomeScreen/Live code that Aura TV customised.
+- TV Guide keeps its category, CH+/CH- paging, Live TV hands Home to core's tuner (RISKY): rewrite the zapping/category lists where Aura TV makes zapping follow the displayed list.
+- Docs, changelog, safe_literals and locales.json updates: only meaningful together with the code above.
+
+Candidates for later once upstream core is merged into `aura`.
+
+Last upstream commit: 25698fc6
+
 ## 2026-11-15
 
 Range: cce761ff..42057337 (5 commits, 14 files, v5.2.2). Core pin upstream moved 1.0.70 -> 1.0.71.
