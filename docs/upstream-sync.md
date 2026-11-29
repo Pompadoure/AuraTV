@@ -2,6 +2,34 @@
 
 Weekly review of ahXN00/OwnTV changes. Only improvements that do not conflict with Aura TV's own changes are taken.
 
+## 2026-11-29
+
+Range: 25698fc6..926b83bc (10 commits, v5.2.2+). Upstream core pin moved 1.0.71 -> 1.0.72 (the range also uses
+1.0.73 APIs). `CORE_SHA` is unchanged.
+
+Taken (each works with the current AuraTV_Core; none adds strings):
+- f8a60167 Sports: match and league pages report focus, so the floating menu no longer opens over them (hand-port).
+- d32a0afa, `StageFieldRow` part only: the keyboard is requested a frame after focus, for popup fields.
+- 9b9402a7, `MoveOrderOverlay` part only: Left/Right in the Move window jump to Cancel/Save (hand-port).
+
+Skipped:
+- 70836c7d episode pictures: needs `EpisodeEntity.imageUrl` (core database v57).
+- 4d1a6bce skip intro/recap/credits (TheIntroDB): needs core 1.0.73; also changes the player controls and watched state.
+- 9b9402a7, rest: remote shortcuts, allowances, Stalker film handling and notices depend on that newer work or core.
+  The channel-list minute refresh (candidate to hand-port later) and the Local sync / Home reload changes touch
+  the Live list, `LiveStage`, shell and Home code that Aura TV customised. The Live "next" width fix targets
+  `LiveEpgCard`, which Aura TV only uses for the replayed programme in its own stacked layout; not shown to occur here.
+- 926b83bc close the player when a film cannot open: needs `openFailed` from the skipped Stalker work.
+- d32a0afa, rest: Force 20:9 needs core `ZoomMode.forcedAspect`; Re-sync first changes the playlist menu order;
+  Delete in a custom category's side panel is left out because review found focus is probably lost after deleting
+  (inferred from code), the confirmation starts on Delete, and the panel gets nearly full.
+- 88e54406 lint cleanup: no user-visible change, 71 files including customised ones.
+- 22df4d0d, 6c2b5ce8 core pin 1.0.72: CI builds against AuraTV_Core source.
+- 520f0cd9 and other changelog/user guide updates: they mostly describe features not taken.
+- OwnTV_Core Stalker playback fixes (up to c5d761e5): not merged into AuraTV_Core; core merge is a separate task.
+
+Last upstream commit: 926b83bc
+
 ## 2026-11-22
 
 Range: 42057337..25698fc6 (30 commits, 50 files, v5.2.2+). Core pin upstream still 1.0.71.
