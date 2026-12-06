@@ -2,6 +2,31 @@
 
 Weekly review of ahXN00/OwnTV changes. Only improvements that do not conflict with Aura TV's own changes are taken.
 
+## 2026-12-06
+
+Range: 926b83bc..61ef7d6a (10 commits without merges, v5.2.3). Upstream core pin unchanged at 1.0.72.
+`CORE_SHA` is unchanged.
+
+Taken (both hand-ported, no new strings):
+- 3e8e7806 Live TV follows the clock: the now/next card is read again when its programme turns over, and the two
+  row lookups no longer cancel each other. Adapted: upstream re-reads every minute; review found that could cancel a
+  running provider lookup, which core then caches as an empty guide. Stale cached answers are invalidated in the app
+  because AuraTV_Core lacks upstream core fdd73589. `NowNextDueTest` covers the rule.
+- 437bc4fd, plus the `PlayerHudChrome` part of 61ef7d6a: the player's info chips stay on one line.
+
+Skipped:
+- 546cc490, 4c26df5b, 3fc1ff07, 55a35625 per-profile "Save watch history", and "Allow downloads" moved out of the
+  profile editor (RISKY): moves existing settings and needs newer core.
+- 977e49a7 skip button "First 30 seconds": belongs to TheIntroDB, not taken (needs core 1.0.73).
+- c5070427 catch-up programme length: needs core 0453d0aa (`programmeLengthMs`).
+- 61ef7d6a, `safe_literals` part: classifies literals of the skipped settings page.
+- 566ea196 changelog: mostly describes work not taken.
+- OwnTV_Core up to 3edf94be (playback, timeshift, Stalker, watch history fixes, libmpv 2026.12.0): not merged into
+  AuraTV_Core; core merge is a separate task. Known gap until then: a row whose guide comes only from the
+  provider's short EPG can show an ended programme for up to five minutes (core fdd73589).
+
+Last upstream commit: 61ef7d6a
+
 ## 2026-11-29
 
 Range: 25698fc6..926b83bc (10 commits, v5.2.2+). Upstream core pin moved 1.0.71 -> 1.0.72 (the range also uses
