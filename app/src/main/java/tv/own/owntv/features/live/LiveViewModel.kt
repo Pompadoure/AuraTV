@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -408,31 +409,38 @@ class LiveViewModel(
     val watchingWallMs: StateFlow<Long?> = timeshift.watchingWallMs
 
 
-    /** The current minute, emitted on each minute boundary — programmes change on the minute. */
-    private val minuteTick = flow {
-        while (true) {
-            emit(System.currentTimeMillis() / 60_000L)
-            delay(60_000L - System.currentTimeMillis() % 60_000L)
-        }
-    }
-
     /** Now/next for the focused channel, fetched (debounced) — each answer with the id of the channel it
-     *  was looked up for, so [zapGuide] can tell a stale one. [nowNext] is the answer alone. Re-read on
-     *  each minute too, so the LIVE NOW / NEXT card and the zap banner follow the clock while focus
-     *  stays on one channel. */
-    private val keyedNowNext: StateFlow<Pair<Long?, EpgNowNext?>> =
-        combine(_previewChannel, epgRefresh, minuteTick) { ch, tick, minute -> Triple(ch, tick, minute) }
+     *  was looked up for, so [zapGuide] can tell a stale one. [nowNext] is the answer alone. While focus
+     *  stays on one channel it is read again on the minute boundary after its programme has turned over
+     *  (see [nowNextDue]), so the LIVE NOW / NEXT card and the zap banner follow the clock. The wait is
+     *  inside the channel's own block: a minute passing never cancels a lookup that is still running
+     *  (core would cache a cancelled provider request as an empty guide). */
+    private val keyedNowNext: StateFlow<Pair<Long?, EpgNowNext?>> = combine(_previewChannel, epgRefresh) { ch, tick -> ch to tick }
         .debounce(350)
-        .distinctUntilChanged { a, b -> a.first?.id == b.first?.id && a.second == b.second && a.third == b.third }
-        .mapLatest { (ch, _, _) -> ch?.id to ch?.let { currentNowNext(it) } }
+        .distinctUntilChanged { a, b -> a.first?.id == b.first?.id && a.second == b.second }
+        .transformLatest { (ch, _) ->
+            if (ch == null) {
+                emit(null to null)
+                return@transformLatest
+            }
+            var epg = currentNowNext(ch)
+            emit(ch.id to epg)
+            var hadGuide = epg?.now != null || epg?.next != null
+            while (true) {
+                delay(60_000L - System.currentTimeMillis() % 60_000L)
+                if (!nowNextDue(epg, hadGuide, System.currentTimeMillis())) continue
+                epg = currentNowNext(ch)
+                hadGuide = hadGuide || epg?.now != null || epg?.next != null
+                emit(ch.id to epg)
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null to null)
 
-    /** The reader caches an answer for a few minutes even after its "now" programme has ended; such an
+    /** The reader caches an answer for a few minutes even after its programme has turned over; such an
      *  answer is dropped and read again. Redundant once AuraTV_Core has upstream core's fdd73589. */
     private suspend fun currentNowNext(ch: ChannelEntity): EpgNowNext? {
         val cached = epgReader.nowNext(ch, custom.value, epgOffset.value)
-        val endMs = cached?.now?.stopMs ?: return cached
-        if (endMs > System.currentTimeMillis()) return cached
+        if (!nowNextDue(cached, hadGuide = false, System.currentTimeMillis())) return cached
         epgReader.invalidate(ch.id)
         return epgReader.nowNext(ch, custom.value, epgOffset.value)
     }
