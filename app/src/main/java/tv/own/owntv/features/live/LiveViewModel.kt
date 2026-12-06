@@ -408,13 +408,34 @@ class LiveViewModel(
     val watchingWallMs: StateFlow<Long?> = timeshift.watchingWallMs
 
 
+    /** The current minute, emitted on each minute boundary — programmes change on the minute. */
+    private val minuteTick = flow {
+        while (true) {
+            emit(System.currentTimeMillis() / 60_000L)
+            delay(60_000L - System.currentTimeMillis() % 60_000L)
+        }
+    }
+
     /** Now/next for the focused channel, fetched (debounced) — each answer with the id of the channel it
-     *  was looked up for, so [zapGuide] can tell a stale one. [nowNext] is the answer alone. */
-    private val keyedNowNext: StateFlow<Pair<Long?, EpgNowNext?>> = combine(_previewChannel, epgRefresh) { ch, tick -> ch to tick }
+     *  was looked up for, so [zapGuide] can tell a stale one. [nowNext] is the answer alone. Re-read on
+     *  each minute too, so the LIVE NOW / NEXT card and the zap banner follow the clock while focus
+     *  stays on one channel. */
+    private val keyedNowNext: StateFlow<Pair<Long?, EpgNowNext?>> =
+        combine(_previewChannel, epgRefresh, minuteTick) { ch, tick, minute -> Triple(ch, tick, minute) }
         .debounce(350)
-        .distinctUntilChanged { a, b -> a.first?.id == b.first?.id && a.second == b.second }
-        .mapLatest { (ch, _) -> ch?.id to ch?.let { epgReader.nowNext(it, custom.value, epgOffset.value) } }
+        .distinctUntilChanged { a, b -> a.first?.id == b.first?.id && a.second == b.second && a.third == b.third }
+        .mapLatest { (ch, _, _) -> ch?.id to ch?.let { currentNowNext(it) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null to null)
+
+    /** The reader caches an answer for a few minutes even after its "now" programme has ended; such an
+     *  answer is dropped and read again. Redundant once AuraTV_Core has upstream core's fdd73589. */
+    private suspend fun currentNowNext(ch: ChannelEntity): EpgNowNext? {
+        val cached = epgReader.nowNext(ch, custom.value, epgOffset.value)
+        val endMs = cached?.now?.stopMs ?: return cached
+        if (endMs > System.currentTimeMillis()) return cached
+        epgReader.invalidate(ch.id)
+        return epgReader.nowNext(ch, custom.value, epgOffset.value)
+    }
 
     val nowNext: StateFlow<EpgNowNext?> = keyedNowNext.map { it.second }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -2021,8 +2042,6 @@ class LiveViewModel(
         .map { found -> buildMap { found.forEach { (id, p) -> if (p != null) put(id, p) } } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    private var nowPlayingJob: kotlinx.coroutines.Job? = null
-
     private fun publishNowPlaying(resolved: Map<Long, tv.own.owntv.core.parser.XtEpgEntry?>) {
         synchronized(nowPlayingCache) {
             nowPlayingCache.putAll(resolved)
@@ -2051,8 +2070,7 @@ class LiveViewModel(
         val known = cachedNowPlaying()
         val missing = loaded.filter { it.id !in known }
         if (missing.isEmpty()) return
-        nowPlayingJob?.cancel()
-        nowPlayingJob = viewModelScope.launch {
+        viewModelScope.launch {
             val found = runCatching { nowPlayingFor(missing) }.getOrDefault(emptyMap())
             // Remember the ones with no guide too, as null — otherwise they are re-queried on
             // every single append, which is most of the cost this removes.
@@ -2066,11 +2084,14 @@ class LiveViewModel(
      * Called on the **minute boundary** by the screen, not 60 seconds after it opened: a programme
      * changes on the minute, so a timer started from mount shows rows changing up to 59 seconds late
      * and at different instants from one another.
+     *
+     * Each call runs on its own: the Live list and the in-player overlays share these lookups, and a
+     * shared job let one call cancel another, so only one of the lists was filled in. The lookups
+     * read the database and caches only, so two of them at once cost little.
      */
     fun refreshNowPlaying(loaded: List<ChannelEntity>) {
         if (loaded.isEmpty()) return
-        nowPlayingJob?.cancel()
-        nowPlayingJob = viewModelScope.launch {
+        viewModelScope.launch {
             val found = runCatching { nowPlayingFor(loaded) }.getOrDefault(emptyMap())
             publishNowPlaying(found + loaded.filter { it.id !in found }.associate { it.id to null })
         }
