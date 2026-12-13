@@ -2,6 +2,33 @@
 
 Weekly review of ahXN00/OwnTV changes. Only improvements that do not conflict with Aura TV's own changes are taken.
 
+## 2026-12-13
+
+Range: 61ef7d6a..59df711c (2 commits, v5.2.3 unreleased). Upstream core pin unchanged at 1.0.72.
+`CORE_SHA` is unchanged.
+
+Taken (hand-ported, no new strings):
+- 59df711c, Multiview part: opening the grid stops the live tune, so the full-screen channel cannot start again
+  behind it. Adapted after review: a CH+/- step still waiting is cancelled too, and the return from
+  Home / screensaver does not re-tune while the grid is up.
+  Accepted side effects, found in review by reading code, not tested: entering the grid with a kept selection may
+  skip the History entry of that first channel (timing); with local timeshift on, going full screen on that channel
+  from a tile may offer "Resume from buffer".
+
+Skipped:
+- 086622ae Files section, music player, Jellyfin and WebDAV downloads (RISKY): large new feature that changes
+  navigation, player modes and Sources; needs newer core (database v58).
+- 59df711c, "All channels" rule and rail after a playlist switch: they belong to the hide-"All channels" setting,
+  which Aura TV does not have.
+- 59df711c, lint cleanup and docs: no user-visible change, or describes work not taken.
+- OwnTV_Core fixes named in upstream's changelog (.xz guides, LAN sync with VPN, timeshift connection release,
+  Stalker and frozen-channel engine fallback): not merged into AuraTV_Core; core merge is a separate task.
+
+Seen in review, not changed: after "full screen" on a Multiview tile, CH+/- may follow the category last picked in
+the tile picker, or the channel's provider category, instead of the list first browsed (inferred from code).
+
+Last upstream commit: 59df711c
+
 ## 2026-12-06
 
 Range: 926b83bc..61ef7d6a (10 commits without merges, v5.2.3). Upstream core pin unchanged at 1.0.72.
