@@ -446,7 +446,9 @@ fun OwnTVShell(
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> mpvLiveChannel = liveVm.previewChannel.value?.takeIf {
-                    currentPlayerMode != PlayerMode.NONE && !liveVm.liveOnExo.value && player.isLiveContent
+                    // Not under a Multiview grid: the tiles hold the streams, and the player is stopped.
+                    currentMultiview == null &&
+                        currentPlayerMode != PlayerMode.NONE && !liveVm.liveOnExo.value && player.isLiveContent
                 }
                 androidx.lifecycle.Lifecycle.Event.ON_START -> mpvLiveChannel?.let { channel ->
                     mpvLiveChannel = null
@@ -811,10 +813,12 @@ fun OwnTVShell(
      * Turn the channel on screen into tile 1 of the grid, with [extra] filling the tiles after it.
      *
      * The fullscreen stream is stopped first, always: tile 1 opens an engine of its own, and a
-     * playlist that allows two streams would otherwise be asked for three.
+     * playlist that allows two streams would otherwise be asked for three. The live tune goes with
+     * it — a tune still opening, or a ladder that sees its engine stop, would start one behind the grid.
      */
     val openMultiview = { first: tv.own.owntv.core.database.entity.ChannelEntity?,
                           extra: List<tv.own.owntv.core.database.entity.ChannelEntity> ->
+        liveVm.stopTuneForMultiview()
         liveVm.previewEngine.stop()
         player.stop()
         val state = tv.own.owntv.features.multiview.MultiviewState(

@@ -1266,6 +1266,13 @@ class LiveViewModel(
         live.releaseForArchive()
     }
 
+    /** The grid takes over: nothing may start full screen behind it, not even a CH+/- step still waiting. */
+    fun stopTuneForMultiview() {
+        pendingZapTuneJob?.cancel()
+        pendingZapTuneJob = null
+        clearLiveOnExo()
+    }
+
     /** The most-recently-watched live channel for the active profile (for "resume last channel"). Waits
      *  for the profile to be known, then reads the newest watch-history row. Null if there is none. */
     suspend fun lastWatchedLiveChannel(): ChannelEntity? {
