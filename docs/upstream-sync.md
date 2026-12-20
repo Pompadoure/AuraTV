@@ -2,6 +2,27 @@
 
 Weekly review of ahXN00/OwnTV changes. Only improvements that do not conflict with Aura TV's own changes are taken.
 
+## 2026-12-20
+
+Range: 59df711c..fcbea647 (17 commits, v5.2.3 released 2026-12-18). Upstream core pin moved 1.0.72 -> 1.0.73.
+`CORE_SHA` is unchanged (AuraTV_Core `aura` is still based on 38f30e6).
+
+Taken (hand-ported, no new strings; branch run of CI green: tests, lint, build):
+- 32c2bf6a, channel numbers hidden in the TV Guide, Live preview caption, programme/channel menus and Search when
+  Settings > Channel numbers is off. Ported without the Programme day page (Aura TV does not have it). Numbers ON is
+  unchanged. Reviewed by a separate agent, no findings.
+
+Skipped:
+- 50727e0f, 220cbfff (numbers on zap cards, Sports, Home plate, startup picker, Glass preview): NEUTRAL, small, left
+  for a later week; they rely on a new CompositionLocal in OwnTVShell.
+- 363d5119 (audio delay when tunneling) and 98647f3a/7533cbca (auto frame rate 50/60 Hz, Free frame timing, Settings
+  counts), 1ceb301c (offline-server choice, film details, Retry), c6b7b0f4 / 804d2176 / 6d6a6ed6 (WebDAV and SMB,
+  music bar, Jellyfin labels), core pin 1.0.73: RISKY, need the new core APIs and strings (core merge is a separate
+  task), and some new features change player and Settings behaviour.
+- Docs and changelog only commits (df7181cd, 4f90a0ff, 4e924ed6, ec8ccb16, fcbea647): describe work not taken.
+
+Last upstream commit: fcbea647
+
 ## 2026-12-13
 
 Range: 61ef7d6a..59df711c (2 commits, v5.2.3 unreleased). Upstream core pin unchanged at 1.0.72.
