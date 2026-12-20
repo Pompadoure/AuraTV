@@ -27,6 +27,7 @@
 - **📺 Live TV: the preview keeps playing while you browse the categories** (community PR #270 by @Kevsosmooth)
 
 ### 🐛 Fixes
+- **🔢 Channel numbers off now also hides them in the TV Guide, Live preview, menus and Search**
 - **Home: the last card of a row stays on screen when it has focus** (community PR #314 by @arch-fan)
 - **Setup: the choice cards line up when one has a shorter line** (community PR #315 by @arch-fan)
 - **The update popup's What's new scrolls with Up and Down** (community PR #291 by @camchis)

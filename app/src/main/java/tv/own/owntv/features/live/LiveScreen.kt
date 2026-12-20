@@ -880,6 +880,7 @@ fun LiveScreen(
                 previewEngine = vm.previewEngine,
                 showVideo = effectivePreview || (previewSurfaceEarly && livePreviewSetting),
                 singleSessionBlocked = previewBlockedSingleSession,
+                showNumber = showChannelNumbers,
                 scheduleFocus = scheduleFocus,
                 onOpenProgramme = { p -> previewChannel?.let { openProgramme = it to p } },
                 onBackToList = { focusCurrentRow() },
@@ -929,7 +930,7 @@ fun LiveScreen(
             title = p.title,
             subtitle = listOf(
                 stringResource(R.string.content_live_time_range_plain, formatTime(p.startMs), formatTime(p.stopMs)),
-                listOfNotNull(ch.number?.toString(), ProviderTags.parse(ch.name).name).joinToString(" "),
+                listOfNotNull(ch.number?.takeIf { showChannelNumbers }?.toString(), ProviderTags.parse(ch.name).name).joinToString(" "),
             ).joinToString(" · "),
             actions = tv.own.owntv.features.epg.guideProgrammeActions(
                 epgVm, ch, p, System.currentTimeMillis(),
@@ -1014,6 +1015,7 @@ fun LiveScreen(
     contextChannel?.let { ch ->
         ChannelContextMenu(
             channel = ch,
+            showNumber = showChannelNumbers,
             title = ch.name,
             subtitle = listOfNotNull(headerLabel, vm.sourceNameOf(ch.sourceId)).joinToString(" · "),
             isFavorite = favoriteIds.contains(ch.id),
@@ -1168,6 +1170,7 @@ fun LiveScreen(
 @Composable
 private fun ChannelContextMenu(
     channel: ChannelEntity,
+    showNumber: Boolean,
     title: String,
     subtitle: String?,
     isFavorite: Boolean,
@@ -1252,7 +1255,7 @@ private fun ChannelContextMenu(
                     .focusGroup(),
             ) {
                 tv.own.owntv.ui.stage.StageMenuHeader(
-                    title = listOfNotNull(channel.number?.toString(), ProviderTags.parse(channel.name).name).joinToString(" · "),
+                    title = listOfNotNull(channel.number?.takeIf { showNumber }?.toString(), ProviderTags.parse(channel.name).name).joinToString(" · "),
                     subtitle = subtitle,
                     leading = {
                         LivePlate(channel.displayLogoUrl, 70.mpx, 50.mpx)
